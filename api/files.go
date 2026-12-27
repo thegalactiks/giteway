@@ -39,7 +39,7 @@ func (h *Handler) GetFiles(ctx *gin.Context) {
 
 	switch ctx.NegotiateFormat(gin.MIMEJSON, RawMimeTypes) {
 	case RawMimeTypes:
-		file, err := hostingService.GetRawFile(ctx.Request.Context(), repo, uri.Path, &hosting.GetFileOpts{})
+		file, err := hostingService.GetRawFile(ctx.Request.Context(), repo, uri.Path, &hosting.GetFileOpts{Ref: form.Ref})
 		if err != nil {
 			RespondError(ctx, http.StatusBadRequest, "failed to get raw file", err)
 			return
@@ -49,7 +49,7 @@ func (h *Handler) GetFiles(ctx *gin.Context) {
 		return
 
 	default:
-		file, files, err := hostingService.GetFiles(ctx.Request.Context(), repo, uri.Path)
+		file, files, err := hostingService.GetFiles(ctx.Request.Context(), repo, uri.Path, &hosting.GetFileOpts{Ref: form.Ref})
 		if err != nil {
 			RespondError(ctx, http.StatusBadRequest, "failed to get files", err)
 			return
@@ -104,7 +104,7 @@ func (h *Handler) CreateFile(ctx *gin.Context) {
 
 	_, commit, err := hostingService.CreateFile(ctx, repo, &file, &hosting.CreateFileOpts{
 		SHA:    queryForm.SHA,
-		Branch: &queryForm.Branch,
+		Branch: queryForm.Branch,
 		Ref:    queryForm.Ref,
 		Commit: hosting.Commit{
 			Message: &message,
@@ -158,7 +158,7 @@ func (h *Handler) UpdateFile(ctx *gin.Context) {
 
 	_, commit, err := hostingService.UpdateFile(ctx, repo, &file, &hosting.UpdateFileOpts{
 		SHA:    queryForm.SHA,
-		Branch: &queryForm.Branch,
+		Branch: queryForm.Branch,
 		Ref:    queryForm.Ref,
 		Commit: hosting.Commit{
 			Message: &message,
@@ -191,7 +191,7 @@ func (h *Handler) DeleteFile(ctx *gin.Context) {
 	message := "chore: delete file"
 	_, err := hostingService.DeleteFile(ctx, repo, uri.Path, &hosting.DeleteFileOpts{
 		SHA:    queryForm.SHA,
-		Branch: &queryForm.Branch,
+		Branch: queryForm.Branch,
 		Ref:    queryForm.Ref,
 		Commit: hosting.Commit{
 			Message: &message,

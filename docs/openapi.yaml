@@ -233,6 +233,7 @@ paths:
         - $ref: "#/components/parameters/hosting"
         - $ref: "#/components/parameters/owner"
         - $ref: "#/components/parameters/repository"
+        - $ref: "#/components/parameters/ref"
       responses:
         "200":
           description: OK
@@ -264,6 +265,7 @@ paths:
         - $ref: "#/components/parameters/owner"
         - $ref: "#/components/parameters/repository"
         - $ref: "#/components/parameters/path"
+        - $ref: "#/components/parameters/ref"
       responses:
         "200":
           description: OK
@@ -294,6 +296,7 @@ paths:
         - $ref: "#/components/parameters/owner"
         - $ref: "#/components/parameters/repository"
         - $ref: "#/components/parameters/path"
+        - $ref: "#/components/parameters/branch"
       requestBody:
         $ref: "#/components/requestBodies/File"
       responses:
@@ -326,6 +329,7 @@ paths:
         - $ref: "#/components/parameters/owner"
         - $ref: "#/components/parameters/repository"
         - $ref: "#/components/parameters/path"
+        - $ref: "#/components/parameters/branch"
       requestBody:
         $ref: "#/components/requestBodies/File"
       responses:
@@ -358,6 +362,7 @@ paths:
         - $ref: "#/components/parameters/owner"
         - $ref: "#/components/parameters/repository"
         - $ref: "#/components/parameters/path"
+        - $ref: "#/components/parameters/branch"
       responses:
         "204":
           description: OK
@@ -388,6 +393,18 @@ components:
       openIdConnectUrl: https://gitlab.com/.well-known/openid-configuration
 
   parameters:
+    ref:
+      name: ref
+      in: query
+      description: Branch, tag or commit SHA to read. Defaults to the default branch.
+      schema:
+        type: string
+    branch:
+      name: branch
+      in: query
+      description: Branch to commit to. Defaults to the default branch.
+      schema:
+        type: string
     hosting:
       name: hosting
       in: path
