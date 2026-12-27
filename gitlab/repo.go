@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/thegalactiks/giteway/hosting"
-	gitlab "gitlab.com/gitlab-org/api/client-go"
+	gitlab "gitlab.com/gitlab-org/api/client-go/v2"
 )
 
 func mapProject(owner string, p *gitlab.Project) *hosting.Repository {

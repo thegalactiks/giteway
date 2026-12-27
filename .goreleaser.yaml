@@ -25,7 +25,7 @@ source:
   enabled: true
 
 archives:
-  - format: tar.gz
+  - formats: [tar.gz]
     name_template: >-
       {{ .ProjectName }}_
       {{- title .Os }}_
@@ -36,10 +36,10 @@ archives:
     # use zip for windows archives
     format_overrides:
     - goos: windows
-      format: zip
+      formats: [zip]
 
 snapshot:
-  name_template: "{{ incpatch .Version }}-next"
+  version_template: "{{ incpatch .Version }}-next"
 
 sboms:
   - id: syft-archive
@@ -47,13 +47,10 @@ sboms:
 
 signs:
   - cmd: cosign
-    env:
-      - COSIGN_EXPERIMENTAL=1
-    certificate: "${artifact}.pem"
+    signature: "${artifact}.sigstore.json"
     args:
       - sign-blob
-      - "--output-certificate=${certificate}"
-      - "--output-signature=${signature}"
+      - "--bundle=${signature}"
       - "${artifact}"
       - "--yes"
     artifacts: checksum
@@ -67,22 +64,21 @@ changelog:
       - "^.vscode"
       - "^.github"
 
-dockers:
-  - image_templates:
-      - "galactiks/giteway:{{ .Tag }}"
-      - "galactiks/giteway:v{{ .Major }}"
-      - "galactiks/giteway:v{{ .Major }}.{{ .Minor }}"
-      - "galactiks/giteway:latest"
-      - "ghcr.io/thegalactiks/giteway:{{ .Tag }}"
-      - "ghcr.io/thegalactiks/giteway:v{{ .Major }}"
-      - "ghcr.io/thegalactiks/giteway:v{{ .Major }}.{{ .Minor }}"
-      - "ghcr.io/thegalactiks/giteway:latest"
+dockers_v2:
+  - images:
+      - "galactiks/giteway"
+      - "ghcr.io/thegalactiks/giteway"
+    tags:
+      - "{{ .Tag }}"
+      - "v{{ .Major }}"
+      - "v{{ .Major }}.{{ .Minor }}"
+      - "latest"
+    platforms:
+      - linux/amd64
     dockerfile: .docker/Dockerfile-goreleaser
 
 docker_signs:
   - cmd: cosign
-    env:
-      - COSIGN_EXPERIMENTAL=1
     artifacts: images
     output: true
     args:

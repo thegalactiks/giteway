@@ -15,7 +15,7 @@ type File struct {
 	Type     string    `json:"type"`
 	Content  *string   `json:"content,omitempty"`
 	Encoding *Encoding `json:"encoding,omitempty"`
-	Size     *int      `json:"size,omitempty"`
+	Size     *int64    `json:"size,omitempty"`
 	Name     string    `json:"name"`
 	Path     string    `json:"path"`
 }

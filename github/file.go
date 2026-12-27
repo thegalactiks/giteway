@@ -5,14 +5,15 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/google/go-github/v79/github"
+	"github.com/google/go-github/v94/github"
 	"github.com/thegalactiks/giteway/hosting"
 )
 
 func mapFile(c *github.RepositoryContent) *hosting.File {
-	var size *int
-	if c.GetType() != "dir" {
-		size = c.Size
+	var size *int64
+	if c.GetType() != "dir" && c.Size != nil {
+		s := int64(*c.Size)
+		size = &s
 	}
 
 	var encoding hosting.Encoding

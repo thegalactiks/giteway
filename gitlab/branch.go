@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/thegalactiks/giteway/hosting"
-	gitlab "gitlab.com/gitlab-org/api/client-go"
+	gitlab "gitlab.com/gitlab-org/api/client-go/v2"
 )
 
 func mapBranch(b *gitlab.Branch) *hosting.Branch {
