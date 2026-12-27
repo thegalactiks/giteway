@@ -14,8 +14,14 @@ type GitlabService struct {
 
 var _ hosting.GitHostingService = (*GitlabService)(nil)
 
-func NewGitlabService(token string) (*GitlabService, error) {
-	client, err := gitlab.NewClient(token, gitlab.WithHTTPClient(http.NewHttpClient(nil)))
+// NewGitlabService returns a GitLab service. A nil token makes anonymous requests.
+func NewGitlabService(token *string) (*GitlabService, error) {
+	var auth gitlab.AuthSource = gitlab.Unauthenticated{}
+	if token != nil {
+		auth = gitlab.AccessTokenAuthSource{Token: *token}
+	}
+
+	client, err := gitlab.NewAuthSourceClient(auth, gitlab.WithHTTPClient(http.NewHttpClient(nil)))
 	if err != nil {
 		return nil, err
 	}
