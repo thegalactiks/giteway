@@ -43,3 +43,28 @@ jobs:
 
       - name: Vulnerability check
         run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+  contract:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      PACT_DO_NOT_TRACK: 'true'
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Go environment
+        uses: actions/setup-go@v7
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Install the Pact library
+        run: |
+          lib="$RUNNER_TEMP/pact"
+          version=$(go list -m -f '{{.Version}}' github.com/pact-foundation/pact-go/v2)
+          go run "github.com/pact-foundation/pact-go/v2@$version" install --libDir "$lib"
+          echo "CGO_LDFLAGS=-L$lib -Wl,-rpath,$lib" >> "$GITHUB_ENV"
+          echo "PACT_GO_LIB_DOWNLOAD_PATH=$lib" >> "$GITHUB_ENV"
+
+      - name: Contract tests
+        run: go test -tags contract ./contract/...
