@@ -90,8 +90,8 @@ func (h *GithubService) CreateBranch(ctx context.Context, repo *hosting.Reposito
 }
 
 func (h *GithubService) DeleteBranch(ctx context.Context, repo *hosting.Repository, branch *hosting.Branch) error {
-	branchRef := getBranchRefFromName(branch.Name)
-	_, err := h.client.Git.DeleteRef(ctx, repo.Owner, repo.Name, branchRef)
+	// keep the name as is: trimming "heads/" would delete another branch
+	_, err := h.client.Git.DeleteRef(ctx, repo.Owner, repo.Name, "heads/"+branch.Name)
 
 	return err
 }
