@@ -54,18 +54,22 @@ Giteway can be configured using environment variables to customize its behavior.
 | `GITEWAY_SERVE_BASE_URL` | The base URL at which Giteway is served. |  |
 | `GITEWAY_SERVE_PORT`     | The port at which Giteway is served. | `5000` |
 | `GITEWAY_SERVE_CORS_ENABLED` | Indicates whether CORS is enabled for Giteway. | `false` |
-| `GITEWAY_SERVE_CORS_ALLOW_ORIGINS` | The list of allowed origins for CORS. | `*` |
+| `GITEWAY_SERVE_CORS_ALLOWED_ORIGINS` | The list of allowed origins for CORS. | `*` |
 | `GITEWAY_SERVE_CORS_ALLOWED_METHODS` | The list of allowed HTTP methods for CORS. | `GET,POST` |
 | `GITEWAY_SERVE_CORS_ALLOW_HEADERS` | The list of allowed headers for CORS. | `Authorization, Content-Type, Cookie` |
 | `GITEWAY_SERVE_CORS_EXPOSE_HEADERS` | The list of exposed headers for CORS. | `Content-Type, Set-Cookie` |
 | `GITEWAY_SERVE_CORS_ALLOW_CREDENTIALS` | Indicates whether CORS allows credentials. | `true` |
-| `GITEWAY_SERVE_TIMEOUT` | The timeout duration for Giteway requests. | `5000` |
+| `GITEWAY_SERVE_TIMEOUT`           | The timeout of Giteway requests, in milliseconds.                           | `5000`                               |
 | `GITEWAY_LOGGING_LEVEL` | The logging level for Giteway. | `-1` |
 | `GITEWAY_LOGGING_ENCODING` | The encoding format for Giteway logs. | `console ` |
 | `GITEWAY_LOGGING_DEVELOPMENT` | Indicates whether Giteway is in development mode. | `true` |
 | `GITEWAY_GITHUB_PRIVATE_KEY_PATH` | The file path to the private key for GitHub authentication. |  |
 | `GITEWAY_GITHUB_APP_ID` | The ID of the GitHub app. |  |
-| `GITEWAY_GITHUB_INSTALLATIONS` | The map of GitHub installations. |  |
+| `GITEWAY_GITHUB_INSTALLATIONS_<OWNER>_ID` | The GitHub installation ID of an owner.                             |                                      |
+
+Lists are comma-separated, for example `GITEWAY_SERVE_CORS_ALLOWED_ORIGINS=https://a.example,https://b.example`.
+
+`<OWNER>` is not case-sensitive. An owner with a hyphen keeps it in the variable name, for example `GITEWAY_GITHUB_INSTALLATIONS_MY-ORG_ID`. Most shells cannot export such a name, so set it through Docker or Kubernetes, or use the configuration file.
 
 ## API Documentation
 

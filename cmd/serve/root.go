@@ -36,9 +36,9 @@ var (
 	configFile string
 )
 
-func timeoutMiddleware(timeoutDuration time.Duration) gin.HandlerFunc {
+func timeoutMiddleware(milliseconds int64) gin.HandlerFunc {
 	return timeout.New(
-		timeout.WithTimeout(timeoutDuration*time.Millisecond),
+		timeout.WithTimeout(time.Duration(milliseconds)*time.Millisecond),
 		timeout.WithResponse(func(ctx *gin.Context) {
 			ctx.String(http.StatusRequestTimeout, "timeout")
 		}),

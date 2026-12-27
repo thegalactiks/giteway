@@ -1,11 +1,11 @@
 package config
 
 import (
+	"fmt"
 	"log"
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/knadh/koanf/parsers/yaml"
 	"github.com/knadh/koanf/providers/confmap"
@@ -31,7 +31,8 @@ type ServeConfig struct {
 		ExposeHeaders    []string `json:"expose_headers" yaml:"expose_headers"`
 		AllowCredentials bool     `json:"allow_credentials" yaml:"allow_credentials"`
 	} `json:"cors" yaml:"cors"`
-	Timeout time.Duration `json:"timeout" yaml:"timeout"`
+	// Timeout is the request timeout in milliseconds.
+	Timeout int64 `json:"timeout" yaml:"timeout"`
 }
 
 type LoggingConfig struct {
@@ -51,9 +52,59 @@ type GithubConfig struct {
 	Installations map[string]GithubInstallation `json:"installations" yaml:"installations"`
 }
 
-var k = koanf.New(".")
-
 var _defaultPrefix = "GITEWAY_"
+
+// keysWithoutDefault are the settings absent from defaultConfig.
+var keysWithoutDefault = []string{"serve.base_url", "github.private_key_path", "github.app_id"}
+
+// envKeys maps environment variable names, without prefix, to config keys.
+// Replacing "_" by "." is not enough, as keys can contain underscores.
+func envKeys() map[string]string {
+	keys := keysWithoutDefault
+	for key := range defaultConfig {
+		keys = append(keys, key)
+	}
+
+	envs := make(map[string]string, len(keys))
+	for _, key := range keys {
+		envs[strings.ToUpper(strings.ReplaceAll(key, ".", "_"))] = key
+	}
+
+	return envs
+}
+
+// installationOwner returns the owner in GITHUB_INSTALLATIONS_<OWNER>_ID.
+func installationOwner(name string) (string, bool) {
+	owner, ok := strings.CutPrefix(name, "GITHUB_INSTALLATIONS_")
+	if !ok {
+		return "", false
+	}
+	owner, ok = strings.CutSuffix(owner, "_ID")
+
+	return owner, ok && owner != ""
+}
+
+func transformEnv(envs map[string]string) func(string, string) (string, any) {
+	return func(name, value string) (string, any) {
+		name = strings.TrimPrefix(name, _defaultPrefix)
+
+		key, ok := envs[name]
+		if !ok {
+			// the owner can contain underscores, so it is kept as is
+			if owner, ok := installationOwner(name); ok {
+				return "github.installations." + strings.ToLower(owner) + ".id", value
+			}
+
+			return strings.ReplaceAll(strings.ToLower(name), "_", "."), value
+		}
+
+		if _, isList := defaultConfig[key].([]string); isList {
+			return key, strings.FieldsFunc(value, func(r rune) bool { return r == ',' || r == ' ' })
+		}
+
+		return key, value
+	}
+}
 
 func New(configFilePath string) (*Config, error) {
 	if configFilePath != "" {
@@ -64,6 +115,8 @@ func New(configFilePath string) (*Config, error) {
 		}
 	}
 
+	k := koanf.New(".")
+
 	// load from default config
 	err := k.Load(confmap.Provider(defaultConfig, "."), nil)
 	if err != nil {
@@ -72,12 +125,8 @@ func New(configFilePath string) (*Config, error) {
 
 	// load from env
 	err = k.Load(env.Provider(".", env.Opt{
-		Prefix: _defaultPrefix,
-		TransformFunc: func(key, value string) (string, any) {
-			key = strings.ReplaceAll(strings.ToLower(
-				strings.TrimPrefix(key, _defaultPrefix)), "_", ".")
-			return key, value
-		},
+		Prefix:        _defaultPrefix,
+		TransformFunc: transformEnv(envKeys()),
 	}), nil)
 	if err != nil {
 		log.Printf("error loading config from env: %v", err)
@@ -101,5 +150,9 @@ func New(configFilePath string) (*Config, error) {
 		log.Printf("failed to unmarshal with conf: %v", err)
 		return nil, err
 	}
+	if cfg.ServeConfig.Timeout <= 0 {
+		return nil, fmt.Errorf("serve.timeout must be a positive number of milliseconds, got %d", cfg.ServeConfig.Timeout)
+	}
+
 	return &cfg, err
 }
