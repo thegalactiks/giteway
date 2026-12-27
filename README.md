@@ -75,6 +75,17 @@ Lists are comma-separated, for example `GITEWAY_SERVE_CORS_ALLOWED_ORIGINS=https
 
 Documentation for the Giteway API can be found [here](https://docs.galactiks.com/giteway/reference/api/).
 
+## Contract Tests
+
+The API contract is verified with [Pact](https://docs.pact.io/). Install the Pact library once, then run the tests:
+
+```bash
+version=$(go list -m -f '{{.Version}}' github.com/pact-foundation/pact-go/v2)
+go run "github.com/pact-foundation/pact-go/v2@$version" install --libDir "$HOME/.pact/lib"
+export CGO_LDFLAGS="-L$HOME/.pact/lib -Wl,-rpath,$HOME/.pact/lib"
+go test -tags contract ./contract/...
+```
+
 ## License
 
 This project is licensed under the [MIT License](https://github.com/thegalactiks/giteway/LICENSE) @ [Galactiks](https://www.galactiks.com/).
