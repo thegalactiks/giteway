@@ -2,6 +2,11 @@ package hosting
 
 import "errors"
 
+var (
+	ErrInvalidBase64   = errors.New("content is not valid base64")
+	ErrPathIsDirectory = errors.New("path is a directory, not a file")
+)
+
 type Encoding string
 
 const (

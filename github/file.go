@@ -2,6 +2,7 @@ package github
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"strings"
 
@@ -87,12 +88,31 @@ func (h *GithubService) GetRawFile(ctx context.Context, repo *hosting.Repository
 	return []byte(c), nil
 }
 
+// decodeContent returns the file bytes, which the GitHub client encodes itself.
+func decodeContent(file *hosting.File) ([]byte, error) {
+	if file.Encoding == nil || *file.Encoding != hosting.Base64Encoding {
+		return []byte(*file.Content), nil
+	}
+
+	content, err := base64.StdEncoding.DecodeString(*file.Content)
+	if err != nil {
+		return nil, hosting.ErrInvalidBase64
+	}
+
+	return content, nil
+}
+
 func (h *GithubService) CreateFile(ctx context.Context, repo *hosting.Repository, file *hosting.File, opts *hosting.CreateFileOpts) (*hosting.File, *hosting.Commit, error) {
 	branch := hosting.TargetBranch(opts.Branch, opts.Ref)
 
+	content, err := decodeContent(file)
+	if err != nil {
+		return nil, nil, err
+	}
+
 	githubContentResponse, _, err := h.client.Repositories.CreateFile(ctx, repo.Owner, repo.Name, formatPath(file.Path), &github.RepositoryContentFileOptions{
 		Branch:  branch,
-		Content: []byte(*file.Content),
+		Content: content,
 		Message: opts.Message,
 	})
 	if err != nil {
@@ -102,13 +122,21 @@ func (h *GithubService) CreateFile(ctx context.Context, repo *hosting.Repository
 	return mapFile(githubContentResponse.GetContent()), mapCommit(&githubContentResponse.Commit), nil
 }
 
-func (h *GithubService) getFileSHA(ctx context.Context, repo *hosting.Repository, path string) (*string, error) {
-	file, _, err := h.GetFiles(ctx, repo, path, &hosting.GetFileOpts{})
+func (h *GithubService) getFileSHA(ctx context.Context, repo *hosting.Repository, path string, branch *string) (*string, error) {
+	opts := &github.RepositoryContentGetOptions{}
+	if branch != nil {
+		opts.Ref = *branch
+	}
+
+	file, _, _, err := h.client.Repositories.GetContents(ctx, repo.Owner, repo.Name, path, opts)
 	if err != nil {
 		return nil, err
 	}
+	if file == nil {
+		return nil, hosting.ErrPathIsDirectory
+	}
 
-	return &file.ID, nil
+	return file.SHA, nil
 }
 
 func (h *GithubService) UpdateFile(ctx context.Context, repo *hosting.Repository, file *hosting.File, opts *hosting.UpdateFileOpts) (*hosting.File, *hosting.Commit, error) {
@@ -116,7 +144,12 @@ func (h *GithubService) UpdateFile(ctx context.Context, repo *hosting.Repository
 
 	branch := hosting.TargetBranch(opts.Branch, opts.Ref)
 
-	sha, err := h.getFileSHA(ctx, repo, path)
+	content, err := decodeContent(file)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	sha, err := h.getFileSHA(ctx, repo, path, branch)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -124,7 +157,7 @@ func (h *GithubService) UpdateFile(ctx context.Context, repo *hosting.Repository
 	githubContentResponse, _, err := h.client.Repositories.UpdateFile(ctx, repo.Owner, repo.Name, path, &github.RepositoryContentFileOptions{
 		Branch:  branch,
 		SHA:     sha,
-		Content: []byte(*file.Content),
+		Content: content,
 		Message: opts.Message,
 	})
 	if err != nil {
@@ -139,7 +172,7 @@ func (h *GithubService) DeleteFile(ctx context.Context, repo *hosting.Repository
 
 	branch := hosting.TargetBranch(opts.Branch, opts.Ref)
 
-	sha, err := h.getFileSHA(ctx, repo, path)
+	sha, err := h.getFileSHA(ctx, repo, path, branch)
 	if err != nil {
 		return nil, err
 	}

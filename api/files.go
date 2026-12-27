@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -24,6 +25,15 @@ type FileContentForm struct {
 // newFileContentForm sets the defaults that form tags do not apply to JSON bodies.
 func newFileContentForm() FileContentForm {
 	return FileContentForm{Encoding: string(hosting.TextEncoding)}
+}
+
+// respondFileError details errors caused by the request and hides the others behind msg.
+func respondFileError(ctx *gin.Context, msg string, err error) {
+	if errors.Is(err, hosting.ErrInvalidBase64) || errors.Is(err, hosting.ErrPathIsDirectory) {
+		msg = err.Error()
+	}
+
+	RespondError(ctx, http.StatusBadRequest, msg, err)
 }
 
 func (h *Handler) GetFiles(ctx *gin.Context) {
@@ -116,7 +126,7 @@ func (h *Handler) CreateFile(ctx *gin.Context) {
 		},
 	})
 	if err != nil {
-		RespondError(ctx, http.StatusBadRequest, "failed to create file", err)
+		respondFileError(ctx, "failed to create file", err)
 		return
 	}
 
@@ -170,7 +180,7 @@ func (h *Handler) UpdateFile(ctx *gin.Context) {
 		},
 	})
 	if err != nil {
-		RespondError(ctx, http.StatusBadRequest, HTTPRequestValidationFailed, err)
+		respondFileError(ctx, HTTPRequestValidationFailed, err)
 		return
 	}
 
@@ -203,7 +213,7 @@ func (h *Handler) DeleteFile(ctx *gin.Context) {
 		},
 	})
 	if err != nil {
-		RespondError(ctx, http.StatusBadRequest, "failed to delete file", err)
+		respondFileError(ctx, "failed to delete file", err)
 		return
 	}
 
