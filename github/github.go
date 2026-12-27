@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"strings"
 
 	"github.com/bradleyfalzon/ghinstallation/v2"
 	"github.com/google/go-github/v94/github"
@@ -33,13 +34,27 @@ func NewGithubService(cfg *config.Config) (*GithubService, error) {
 	}, nil
 }
 
+// installation returns the installation of an owner. GitHub logins are case-insensitive.
+func (s *GithubService) installation(owner string) (config.GithubInstallation, bool) {
+	if installation, ok := s.cfg.Installations[owner]; ok {
+		return installation, true
+	}
+	for name, installation := range s.cfg.Installations {
+		if strings.EqualFold(name, owner) {
+			return installation, true
+		}
+	}
+
+	return config.GithubInstallation{}, false
+}
+
 func (s *GithubService) IsKnownInstallation(owner string) bool {
-	_, ok := s.cfg.Installations[owner]
+	_, ok := s.installation(owner)
 	return ok
 }
 
 func (s *GithubService) WithInstallationOwner(owner string) (*GithubService, error) {
-	installation, ok := s.cfg.Installations[owner]
+	installation, ok := s.installation(owner)
 	if !ok {
 		return nil, fmt.Errorf("unknown installation owner: %s", owner)
 	}
