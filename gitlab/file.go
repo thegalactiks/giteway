@@ -111,87 +111,66 @@ func (h *GitlabService) GetRawFile(ctx context.Context, repo *hosting.Repository
 	return file, err
 }
 
+// commitFile applies the action with the commits API, which returns the commit it creates.
+func (h *GitlabService) commitFile(ctx context.Context, repo *hosting.Repository, branch, message *string, action *gitlab.CommitActionOptions) (*hosting.Commit, error) {
+	commit, _, err := h.client.Commits.CreateCommit(createPid(repo), &gitlab.CreateCommitOptions{
+		Branch:        branch,
+		CommitMessage: message,
+		Actions:       []*gitlab.CommitActionOptions{action},
+	}, gitlab.WithContext(ctx))
+	if err != nil {
+		return nil, err
+	}
+
+	return mapCommit(commit), nil
+}
+
 func (h *GitlabService) CreateFile(ctx context.Context, repo *hosting.Repository, file *hosting.File, opts *hosting.CreateFileOpts) (*hosting.File, *hosting.Commit, error) {
-	pid := createPid(repo)
 	branch, err := h.writeBranch(ctx, repo, opts.Branch, opts.Ref)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	gitlabFile, _, err := h.client.RepositoryFiles.CreateFile(pid, formatPath(file.Path), &gitlab.CreateFileOptions{
-		Branch:        branch,
-		Encoding:      file.GetEncoding(),
-		Content:       file.Content,
-		CommitMessage: opts.Message,
+	commit, err := h.commitFile(ctx, repo, branch, opts.Message, &gitlab.CommitActionOptions{
+		Action:   gitlab.Ptr(gitlab.FileCreate),
+		FilePath: gitlab.Ptr(formatPath(file.Path)),
+		Content:  file.Content,
+		Encoding: file.GetEncoding(),
 	})
 	if err != nil {
 		return nil, nil, err
 	}
 
-	commit, err := h.GetCommits(ctx, repo, &hosting.GetCommitsOpts{Ref: opts.Ref})
-	if err != nil {
-		return nil, nil, err
-	}
-
-	createdFile := hosting.File{
-		Path: gitlabFile.FilePath,
-	}
-	lastCommit := commit[len(commit)-1]
-
-	return &createdFile, &lastCommit, nil
+	return &hosting.File{Path: formatPath(file.Path)}, commit, nil
 }
 
 func (h *GitlabService) UpdateFile(ctx context.Context, repo *hosting.Repository, file *hosting.File, opts *hosting.UpdateFileOpts) (*hosting.File, *hosting.Commit, error) {
-	pid := createPid(repo)
 	branch, err := h.writeBranch(ctx, repo, opts.Branch, opts.Ref)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	gitlabFile, _, err := h.client.RepositoryFiles.UpdateFile(pid, formatPath(file.Path), &gitlab.UpdateFileOptions{
-		Branch:        branch,
-		Encoding:      file.GetEncoding(),
-		Content:       file.Content,
-		CommitMessage: opts.Message,
+	commit, err := h.commitFile(ctx, repo, branch, opts.Message, &gitlab.CommitActionOptions{
+		Action:   gitlab.Ptr(gitlab.FileUpdate),
+		FilePath: gitlab.Ptr(formatPath(file.Path)),
+		Content:  file.Content,
+		Encoding: file.GetEncoding(),
 	})
 	if err != nil {
 		return nil, nil, err
 	}
 
-	commit, err := h.GetCommits(ctx, repo, &hosting.GetCommitsOpts{Ref: opts.Ref})
-	if err != nil {
-		return nil, nil, err
-	}
-
-	createdFile := hosting.File{
-		Path: gitlabFile.FilePath,
-	}
-	lastCommit := commit[len(commit)-1]
-
-	return &createdFile, &lastCommit, nil
+	return &hosting.File{Path: formatPath(file.Path)}, commit, nil
 }
 
 func (h *GitlabService) DeleteFile(ctx context.Context, repo *hosting.Repository, path string, opts *hosting.DeleteFileOpts) (*hosting.Commit, error) {
-	pid := createPid(repo)
 	branch, err := h.writeBranch(ctx, repo, opts.Branch, opts.Ref)
 	if err != nil {
 		return nil, err
 	}
 
-	_, err = h.client.RepositoryFiles.DeleteFile(pid, formatPath(path), &gitlab.DeleteFileOptions{
-		Branch:        branch,
-		CommitMessage: opts.Message,
+	return h.commitFile(ctx, repo, branch, opts.Message, &gitlab.CommitActionOptions{
+		Action:   gitlab.Ptr(gitlab.FileDelete),
+		FilePath: gitlab.Ptr(formatPath(path)),
 	})
-	if err != nil {
-		return nil, err
-	}
-
-	commit, err := h.GetCommits(ctx, repo, &hosting.GetCommitsOpts{Ref: opts.Ref})
-	if err != nil {
-		return nil, err
-	}
-
-	lastCommit := commit[len(commit)-1]
-
-	return &lastCommit, nil
 }
