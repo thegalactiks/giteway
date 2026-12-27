@@ -68,7 +68,7 @@ func HostingMiddleware(githubService *github.GithubService) gin.HandlerFunc {
 				service = githubService
 			}
 		case GitlabHost:
-			service, err = gitlab.NewGitlabService(*token)
+			service, err = gitlab.NewGitlabService(token)
 			if err != nil {
 				RespondError(ctx, http.StatusUnauthorized, "invalid gitlab token", err)
 				ctx.Abort()
