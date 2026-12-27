@@ -5,7 +5,7 @@ import (
 
 	"github.com/thegalactiks/giteway/hosting"
 	"github.com/thegalactiks/giteway/internal/http"
-	gitlab "gitlab.com/gitlab-org/api/client-go"
+	gitlab "gitlab.com/gitlab-org/api/client-go/v2"
 )
 
 type GitlabService struct {

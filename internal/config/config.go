@@ -9,7 +9,7 @@ import (
 
 	"github.com/knadh/koanf/parsers/yaml"
 	"github.com/knadh/koanf/providers/confmap"
-	"github.com/knadh/koanf/providers/env"
+	"github.com/knadh/koanf/providers/env/v2"
 	"github.com/knadh/koanf/providers/file"
 	"github.com/knadh/koanf/v2"
 )
@@ -71,9 +71,13 @@ func New(configFilePath string) (*Config, error) {
 	}
 
 	// load from env
-	err = k.Load(env.Provider(_defaultPrefix, ".", func(s string) string {
-		return strings.ReplaceAll(strings.ToLower(
-			strings.TrimPrefix(s, _defaultPrefix)), "_", ".")
+	err = k.Load(env.Provider(".", env.Opt{
+		Prefix: _defaultPrefix,
+		TransformFunc: func(key, value string) (string, any) {
+			key = strings.ReplaceAll(strings.ToLower(
+				strings.TrimPrefix(key, _defaultPrefix)), "_", ".")
+			return key, value
+		},
 	}), nil)
 	if err != nil {
 		log.Printf("error loading config from env: %v", err)

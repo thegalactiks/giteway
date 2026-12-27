@@ -3,9 +3,11 @@ package github
 import (
 	"context"
 
-	"github.com/google/go-github/v79/github"
+	"github.com/google/go-github/v94/github"
 	"github.com/thegalactiks/giteway/hosting"
 )
+
+const sortByUpdated = "updated"
 
 func mapRepository(owner string, r *github.Repository) *hosting.Repository {
 	repo := hosting.Repository{
@@ -35,7 +37,7 @@ func (h *GithubService) GetRepositories(ctx context.Context, owner string) ([]ho
 	org, _, err := h.client.Organizations.Get(ctx, owner)
 	if err == nil && org.GetLogin() == owner {
 		githubRepos, _, err := h.client.Repositories.ListByOrg(ctx, owner, &github.RepositoryListByOrgOptions{
-			Sort: "updated",
+			Sort: sortByUpdated,
 		})
 		if err != nil {
 			return nil, err
@@ -46,7 +48,7 @@ func (h *GithubService) GetRepositories(ctx context.Context, owner string) ([]ho
 
 	if h.user != nil && h.user.GetLogin() == owner {
 		githubRepos, _, err := h.client.Repositories.ListByAuthenticatedUser(ctx, &github.RepositoryListByAuthenticatedUserOptions{
-			Sort: "updated",
+			Sort: sortByUpdated,
 		})
 		if err != nil {
 			return nil, err
@@ -56,7 +58,7 @@ func (h *GithubService) GetRepositories(ctx context.Context, owner string) ([]ho
 	}
 
 	githubRepos, _, err := h.client.Repositories.ListByUser(ctx, owner, &github.RepositoryListByUserOptions{
-		Sort: "updated",
+		Sort: sortByUpdated,
 	})
 	if err != nil {
 		return nil, err

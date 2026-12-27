@@ -1,6 +1,8 @@
-FROM gcr.io/distroless/static-debian11:nonroot
+FROM gcr.io/distroless/static-debian13:nonroot
 
-COPY --chown=nonroot:nonroot giteway /usr/bin/giteway
+ARG TARGETPLATFORM
+
+COPY --chown=nonroot:nonroot $TARGETPLATFORM/giteway /usr/bin/giteway
 
 EXPOSE 5000
 

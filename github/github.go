@@ -7,7 +7,7 @@ import (
 	"os"
 
 	"github.com/bradleyfalzon/ghinstallation/v2"
-	"github.com/google/go-github/v79/github"
+	"github.com/google/go-github/v94/github"
 	"github.com/thegalactiks/giteway/hosting"
 	"github.com/thegalactiks/giteway/internal/config"
 	internalhttp "github.com/thegalactiks/giteway/internal/http"
@@ -21,12 +21,16 @@ type GithubService struct {
 
 var _ hosting.GitHostingService = (*GithubService)(nil)
 
-func NewGithubService(cfg *config.Config) *GithubService {
-	client := github.NewClient(internalhttp.NewHttpClient(nil))
+func NewGithubService(cfg *config.Config) (*GithubService, error) {
+	client, err := github.NewClient(github.WithTransport(internalhttp.NewHttpClient(nil).Transport))
+	if err != nil {
+		return nil, err
+	}
+
 	return &GithubService{
 		cfg:    &cfg.GithubConfig,
 		client: client,
-	}
+	}, nil
 }
 
 func (s *GithubService) IsKnownInstallation(owner string) bool {
@@ -57,12 +61,20 @@ func (s *GithubService) WithInstallation(installationID int64) (*GithubService, 
 	}
 	httpTransport = itr
 
-	client := github.NewClient(internalhttp.NewHttpClient(&httpTransport))
+	client, err := github.NewClient(github.WithTransport(internalhttp.NewHttpClient(&httpTransport).Transport))
+	if err != nil {
+		return nil, err
+	}
+
 	return &GithubService{client: client}, nil
 }
 
 func (s *GithubService) WithAuthToken(ctx context.Context, token string) (*GithubService, error) {
-	client := s.client.WithAuthToken(token)
+	client, err := s.client.Clone(github.WithAuthToken(token))
+	if err != nil {
+		return nil, err
+	}
+
 	user, _, err := client.Users.Get(ctx, "")
 	if err != nil {
 		return nil, err

@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/thegalactiks/giteway/hosting"
-	gitlab "gitlab.com/gitlab-org/api/client-go"
+	gitlab "gitlab.com/gitlab-org/api/client-go/v2"
 )
 
 func mapTreeNode(n *gitlab.TreeNode) *hosting.File {
