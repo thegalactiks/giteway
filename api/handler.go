@@ -18,7 +18,7 @@ type Handler struct {
 type RefForm struct {
 	Ref    *string `form:"ref,omitempty"`
 	SHA    *string `form:"sha,omitempty"`
-	Branch string  `form:"branch,default=main"`
+	Branch *string `form:"branch,omitempty"`
 }
 
 func NewHandler(cfg *config.Config, e *gin.Engine) *Handler {

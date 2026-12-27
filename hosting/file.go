@@ -72,3 +72,15 @@ type DeleteFileOpts struct {
 	Ref    *string `json:"ref"`
 	Commit `json:"commit"`
 }
+
+// TargetBranch returns the branch a write applies to, or nil for the default branch.
+func TargetBranch(branch, ref *string) *string {
+	if ref != nil && *ref != "" {
+		return ref
+	}
+	if branch != nil && *branch != "" {
+		return branch
+	}
+
+	return nil
+}

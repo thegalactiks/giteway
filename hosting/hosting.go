@@ -11,7 +11,7 @@ type GitHostingService interface {
 	CreateBranch(ctx context.Context, repo *Repository, opts *CreateBranchOpts) (*Branch, error)
 	DeleteBranch(ctx context.Context, repo *Repository, branch *Branch) error
 	GetCommits(ctx context.Context, repo *Repository, opts *GetCommitsOpts) ([]Commit, error)
-	GetFiles(ctx context.Context, repo *Repository, path string) (*File, []File, error)
+	GetFiles(ctx context.Context, repo *Repository, path string, opts *GetFileOpts) (*File, []File, error)
 	GetRawFile(ctx context.Context, repo *Repository, path string, opts *GetFileOpts) ([]byte, error)
 	CreateFile(ctx context.Context, repo *Repository, file *File, opts *CreateFileOpts) (*File, *Commit, error)
 	UpdateFile(ctx context.Context, repo *Repository, file *File, opts *UpdateFileOpts) (*File, *Commit, error)

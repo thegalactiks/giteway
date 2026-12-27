@@ -41,8 +41,17 @@ func formatPath(path string) string {
 	return strings.TrimLeft(path, "/")
 }
 
-func (h *GithubService) GetFiles(ctx context.Context, repo *hosting.Repository, path string) (*hosting.File, []hosting.File, error) {
-	fileContent, dirContent, _, err := h.client.Repositories.GetContents(ctx, repo.Owner, repo.Name, path, &github.RepositoryContentGetOptions{})
+func contentGetOptions(opts *hosting.GetFileOpts) *github.RepositoryContentGetOptions {
+	getOpts := &github.RepositoryContentGetOptions{}
+	if opts.Ref != nil {
+		getOpts.Ref = *opts.Ref
+	}
+
+	return getOpts
+}
+
+func (h *GithubService) GetFiles(ctx context.Context, repo *hosting.Repository, path string, opts *hosting.GetFileOpts) (*hosting.File, []hosting.File, error) {
+	fileContent, dirContent, _, err := h.client.Repositories.GetContents(ctx, repo.Owner, repo.Name, path, contentGetOptions(opts))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -61,7 +70,7 @@ func (h *GithubService) GetFiles(ctx context.Context, repo *hosting.Repository, 
 }
 
 func (h *GithubService) GetRawFile(ctx context.Context, repo *hosting.Repository, path string, opts *hosting.GetFileOpts) ([]byte, error) {
-	fileContent, _, _, err := h.client.Repositories.GetContents(ctx, repo.Owner, repo.Name, path, &github.RepositoryContentGetOptions{})
+	fileContent, _, _, err := h.client.Repositories.GetContents(ctx, repo.Owner, repo.Name, path, contentGetOptions(opts))
 	if err != nil {
 		return nil, err
 	}
@@ -79,10 +88,7 @@ func (h *GithubService) GetRawFile(ctx context.Context, repo *hosting.Repository
 }
 
 func (h *GithubService) CreateFile(ctx context.Context, repo *hosting.Repository, file *hosting.File, opts *hosting.CreateFileOpts) (*hosting.File, *hosting.Commit, error) {
-	branch := opts.Branch
-	if opts.Ref != nil {
-		branch = opts.Ref
-	}
+	branch := hosting.TargetBranch(opts.Branch, opts.Ref)
 
 	githubContentResponse, _, err := h.client.Repositories.CreateFile(ctx, repo.Owner, repo.Name, formatPath(file.Path), &github.RepositoryContentFileOptions{
 		Branch:  branch,
@@ -97,7 +103,7 @@ func (h *GithubService) CreateFile(ctx context.Context, repo *hosting.Repository
 }
 
 func (h *GithubService) getFileSHA(ctx context.Context, repo *hosting.Repository, path string) (*string, error) {
-	file, _, err := h.GetFiles(ctx, repo, path)
+	file, _, err := h.GetFiles(ctx, repo, path, &hosting.GetFileOpts{})
 	if err != nil {
 		return nil, err
 	}
@@ -108,10 +114,7 @@ func (h *GithubService) getFileSHA(ctx context.Context, repo *hosting.Repository
 func (h *GithubService) UpdateFile(ctx context.Context, repo *hosting.Repository, file *hosting.File, opts *hosting.UpdateFileOpts) (*hosting.File, *hosting.Commit, error) {
 	path := formatPath(file.Path)
 
-	branch := opts.Branch
-	if opts.Ref != nil {
-		branch = opts.Ref
-	}
+	branch := hosting.TargetBranch(opts.Branch, opts.Ref)
 
 	sha, err := h.getFileSHA(ctx, repo, path)
 	if err != nil {
@@ -134,10 +137,7 @@ func (h *GithubService) UpdateFile(ctx context.Context, repo *hosting.Repository
 func (h *GithubService) DeleteFile(ctx context.Context, repo *hosting.Repository, path string, opts *hosting.DeleteFileOpts) (*hosting.Commit, error) {
 	path = formatPath(path)
 
-	branch := opts.Branch
-	if opts.Ref != nil {
-		branch = opts.Ref
-	}
+	branch := hosting.TargetBranch(opts.Branch, opts.Ref)
 
 	sha, err := h.getFileSHA(ctx, repo, path)
 	if err != nil {
