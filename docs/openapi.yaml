@@ -175,7 +175,7 @@ paths:
         - $ref: "#/components/parameters/repository"
         - name: branch
           in: path
-          description: Branch name
+          description: Branch name, which can contain slashes
           required: true
           schema:
             type: string

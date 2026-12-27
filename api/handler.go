@@ -35,7 +35,7 @@ func Routes(r *gin.Engine, h *Handler, githubService *github.GithubService) {
 	gitRepoApi.Use(RepoMiddleware())
 	gitRepoApi.GET("/branches", h.GetBranches)
 	gitRepoApi.POST("/branches", h.CreateBranch)
-	gitRepoApi.DELETE("/branches/:branch", h.DeleteBranch)
+	gitRepoApi.DELETE("/branches/*branch", h.DeleteBranch)
 	gitRepoApi.GET("/commits", h.GetCommits)
 	gitRepoApi.GET("/files", h.GetFiles)
 	gitRepoApi.GET("/files/*path", h.GetFiles)

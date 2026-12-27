@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/thegalactiks/giteway/hosting"
@@ -60,6 +61,13 @@ func (h *Handler) DeleteBranch(ctx *gin.Context) {
 		return
 	}
 
+	// the catch-all parameter keeps its leading slash, so "required" accepts an empty name
+	name := strings.TrimPrefix(uri.Branch, "/")
+	if name == "" {
+		RespondError(ctx, http.StatusBadRequest, HTTPRequestValidationFailed)
+		return
+	}
+
 	hostingService := ctx.MustGet("hosting").(hosting.GitHostingService)
 	repo := ctx.MustGet("repo").(*hosting.Repository)
 
@@ -67,7 +75,7 @@ func (h *Handler) DeleteBranch(ctx *gin.Context) {
 		ctx.Request.Context(),
 		repo,
 		&hosting.Branch{
-			Name: uri.Branch,
+			Name: name,
 		},
 	)
 	if err != nil {
