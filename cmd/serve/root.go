@@ -3,8 +3,10 @@ package serve
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"time"
 
@@ -121,6 +123,10 @@ func newHTTPServer(lc fx.Lifecycle, tp *oteltrace.TracerProvider, mp *otelmetric
 	}
 	r.Use(timeoutMiddleware(cfg.ServeConfig.Timeout))
 	r.Use(gin.Recovery())
+	// without an explicit body, the timeout middleware turns the default 404 into a 200
+	r.NoRoute(func(ctx *gin.Context) {
+		api.RespondError(ctx, http.StatusNotFound, "route not found")
+	})
 
 	srv := &http.Server{
 		Addr:        fmt.Sprintf(":%d", cfg.ServeConfig.Port),
@@ -130,21 +136,30 @@ func newHTTPServer(lc fx.Lifecycle, tp *oteltrace.TracerProvider, mp *otelmetric
 	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
 			logging.FromContext(ctx).Infof("starting server on port:%d", cfg.ServeConfig.Port)
+			// listen before returning, so that a busy port fails the start
+			listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", srv.Addr)
+			if err != nil {
+				return err
+			}
+
 			go func() {
-				if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-					logging.DefaultLogger().Errorw("failed to close http server", "err", err)
+				if err := srv.Serve(listener); err != nil && err != http.ErrServerClosed {
+					logging.DefaultLogger().Errorw("http server stopped", "err", err)
 				}
 			}()
 			return nil
 		},
 		OnStop: func(ctx context.Context) error {
-			// nolint:errcheck
-			tp.Shutdown(ctx)
-			// nolint:errcheck
-			mp.Shutdown(ctx)
 			logging.FromContext(ctx).Info("server shutdown")
-			// nolint:errcheck
-			return srv.Shutdown(ctx)
+
+			// stop the server first, so that the last spans and metrics are exported
+			err := srv.Shutdown(ctx)
+			// export failures, without a collector for instance, do not fail the shutdown
+			if otelErr := errors.Join(tp.Shutdown(ctx), mp.Shutdown(ctx)); otelErr != nil {
+				logging.FromContext(ctx).Warnw("failed to shutdown OTEL providers", "err", otelErr)
+			}
+
+			return err
 		},
 	})
 	return r
