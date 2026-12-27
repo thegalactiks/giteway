@@ -80,7 +80,7 @@ func (h *Handler) CreateFile(ctx *gin.Context) {
 		return
 	}
 
-	var form FileContentForm
+	form := FileContentForm{Encoding: string(hosting.TextEncoding)}
 	if err := ctx.ShouldBind(&form); err != nil {
 		RespondError(ctx, http.StatusBadRequest, HTTPRequestValidationFailed, err)
 		return
@@ -134,7 +134,7 @@ func (h *Handler) UpdateFile(ctx *gin.Context) {
 		return
 	}
 
-	var form FileContentForm
+	form := FileContentForm{Encoding: string(hosting.TextEncoding)}
 	if err := ctx.ShouldBind(&form); err != nil {
 		RespondError(ctx, http.StatusBadRequest, HTTPRequestValidationFailed, err)
 		return
