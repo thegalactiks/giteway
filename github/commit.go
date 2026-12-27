@@ -8,13 +8,15 @@ import (
 )
 
 func mapCommitAuthor(a *github.CommitAuthor) *hosting.CommitAuthor {
-	author := hosting.CommitAuthor{
+	if a == nil {
+		return nil
+	}
+
+	return &hosting.CommitAuthor{
 		Date:  a.GetDate().Time,
 		Name:  a.GetName(),
 		Email: a.GetEmail(),
 	}
-
-	return &author
 }
 
 func mapCommit(c *github.Commit) *hosting.Commit {
@@ -26,23 +28,36 @@ func mapCommit(c *github.Commit) *hosting.Commit {
 		Author:    mapCommitAuthor(c.GetAuthor()),
 		Committer: mapCommitAuthor(c.GetCommitter()),
 		Message:   c.Message,
-		Date:      &c.GetCommitter().Date.Time,
+	}
+	if date := c.GetCommitter().GetDate(); !date.IsZero() {
+		commit.Date = &date.Time
 	}
 
 	return &commit
 }
 
+// mapRepositoryCommit maps a listed commit, whose SHA is not on the nested git commit.
+func mapRepositoryCommit(c *github.RepositoryCommit) *hosting.Commit {
+	commit := mapCommit(c.GetCommit())
+	commit.SHA = c.GetSHA()
+
+	return commit
+}
+
 func (h *GithubService) GetCommits(ctx context.Context, repo *hosting.Repository, opts *hosting.GetCommitsOpts) ([]hosting.Commit, error) {
-	githubCommits, _, err := h.client.Repositories.ListCommits(ctx, repo.Owner, repo.Name, &github.CommitsListOptions{
-		SHA: *opts.Ref,
-	})
+	listOpts := &github.CommitsListOptions{}
+	if opts.Ref != nil {
+		listOpts.SHA = *opts.Ref
+	}
+
+	githubCommits, _, err := h.client.Repositories.ListCommits(ctx, repo.Owner, repo.Name, listOpts)
 	if err != nil {
 		return nil, err
 	}
 
 	var commits []hosting.Commit
 	for _, c := range githubCommits {
-		hostingCommit := mapCommit(c.GetCommit())
+		hostingCommit := mapRepositoryCommit(c)
 		commits = append(commits, *hostingCommit)
 	}
 
@@ -50,10 +65,15 @@ func (h *GithubService) GetCommits(ctx context.Context, repo *hosting.Repository
 }
 
 func (h *GithubService) GetCommit(ctx context.Context, repo *hosting.Repository, opts *hosting.GetCommitsOpts) (*hosting.Commit, error) {
-	githubCommit, _, err := h.client.Repositories.GetCommit(ctx, repo.Owner, repo.Name, *opts.Ref, &github.ListOptions{})
+	ref := "HEAD"
+	if opts.Ref != nil {
+		ref = *opts.Ref
+	}
+
+	githubCommit, _, err := h.client.Repositories.GetCommit(ctx, repo.Owner, repo.Name, ref, &github.ListOptions{})
 	if err != nil {
 		return nil, err
 	}
 
-	return mapCommit(githubCommit.GetCommit()), nil
+	return mapRepositoryCommit(githubCommit), nil
 }
