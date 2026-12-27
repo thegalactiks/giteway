@@ -9,10 +9,24 @@ import (
 	gitlab "gitlab.com/gitlab-org/api/client-go/v2"
 )
 
+// mapTreeType maps a Git object type to the type used by GitHub.
+func mapTreeType(t string) string {
+	switch t {
+	case "blob":
+		return "file"
+	case "tree":
+		return "dir"
+	case "commit":
+		return "submodule"
+	default:
+		return t
+	}
+}
+
 func mapTreeNode(n *gitlab.TreeNode) *hosting.File {
 	file := hosting.File{
 		ID:   n.ID,
-		Type: n.Type,
+		Type: mapTreeType(n.Type),
 		Name: n.Name,
 		Path: n.Path,
 	}
@@ -31,6 +45,8 @@ func mapFile(f *gitlab.File) *hosting.File {
 
 	file := hosting.File{
 		ID:       f.BlobID,
+		Type:     "file",
+		Content:  &f.Content,
 		Encoding: &encoding,
 		Size:     &f.Size,
 		Name:     f.FileName,
@@ -72,18 +88,19 @@ func (h *GitlabService) GetFiles(ctx context.Context, repo *hosting.Repository, 
 	pathWithoutSlash := strings.TrimLeft(path, "/")
 	ref := readRef(opts)
 
-	fileContent, resp, err := h.client.RepositoryFiles.GetFileMetaData(pid, pathWithoutSlash, &gitlab.GetFileMetaDataOptions{
+	fileContent, resp, err := h.client.RepositoryFiles.GetFile(pid, pathWithoutSlash, &gitlab.GetFileOptions{
 		Ref: &ref,
 	})
-	if fileContent != nil {
+	if err == nil {
 		return mapFile(fileContent), nil, nil
-	} else if err != nil && resp.StatusCode != http.StatusNotFound {
+	}
+	// resp is nil when GitLab cannot be reached
+	if resp == nil || resp.StatusCode != http.StatusNotFound {
 		return nil, nil, err
 	}
 
-	escapedPath := gitlab.PathEscape(pathWithoutSlash)
 	treeNodes, _, err := h.client.Repositories.ListTree(pid, &gitlab.ListTreeOptions{
-		Path:      &escapedPath,
+		Path:      &pathWithoutSlash,
 		Ref:       &ref,
 		Recursive: newFalse(),
 	})
