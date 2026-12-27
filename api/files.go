@@ -21,6 +21,11 @@ type FileContentForm struct {
 	Commit   CommitForm `form:"commit,omitempty" json:"commit,omitempty"`
 }
 
+// newFileContentForm sets the defaults that form tags do not apply to JSON bodies.
+func newFileContentForm() FileContentForm {
+	return FileContentForm{Encoding: string(hosting.TextEncoding)}
+}
+
 func (h *Handler) GetFiles(ctx *gin.Context) {
 	hostingService := ctx.MustGet("hosting").(hosting.GitHostingService)
 	repo := ctx.MustGet("repo").(*hosting.Repository)
@@ -80,7 +85,7 @@ func (h *Handler) CreateFile(ctx *gin.Context) {
 		return
 	}
 
-	var form FileContentForm
+	form := newFileContentForm()
 	if err := ctx.ShouldBind(&form); err != nil {
 		RespondError(ctx, http.StatusBadRequest, HTTPRequestValidationFailed, err)
 		return
@@ -134,7 +139,7 @@ func (h *Handler) UpdateFile(ctx *gin.Context) {
 		return
 	}
 
-	var form FileContentForm
+	form := newFileContentForm()
 	if err := ctx.ShouldBind(&form); err != nil {
 		RespondError(ctx, http.StatusBadRequest, HTTPRequestValidationFailed, err)
 		return
