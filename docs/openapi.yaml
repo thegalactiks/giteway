@@ -31,11 +31,54 @@ tags:
       description: Find out more
       url: https://docs.galactiks.com/docs/giteway
 
+  - name: health
+    description: Health check APIs
+
 security:
   - gitlab: ["api", "read_api", "write_repository"]
   - github: ["user:email", "repo"]
 
 paths:
+  /livez:
+    get:
+      tags:
+        - health
+      summary: Liveness probe
+      operationId: getLiveness
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    examples:
+                      - ok
+
+  /readyz:
+    get:
+      tags:
+        - health
+      summary: Readiness probe
+      operationId: getReadiness
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    examples:
+                      - ok
+
   /repos/{hosting}/{owner}:
     get:
       tags:
