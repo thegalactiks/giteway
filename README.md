@@ -71,6 +71,8 @@ Lists are comma-separated, for example `GITEWAY_SERVE_CORS_ALLOWED_ORIGINS=https
 
 `<OWNER>` is not case-sensitive. An owner with a hyphen keeps it in the variable name, for example `GITEWAY_GITHUB_INSTALLATIONS_MY-ORG_ID`. Most shells cannot export such a name, so set it through Docker or Kubernetes, or use the configuration file.
 
+Requests without a token use the installation of the owner to read. Anyone who can reach Giteway can then read every repository the installation has access to, including private ones. Creating, updating and deleting always require a token.
+
 ## API Documentation
 
 Documentation for the Giteway API can be found [here](https://docs.galactiks.com/giteway/reference/api/).
