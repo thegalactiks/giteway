@@ -75,6 +75,10 @@ Lists are comma-separated, for example `GITEWAY_SERVE_CORS_ALLOWED_ORIGINS=https
 
 Requests without a token use the installation of the owner to read. Anyone who can reach Giteway can then read every repository the installation has access to, including private ones. Creating, updating and deleting always require a token.
 
+## Health Checks
+
+`GET /livez` and `GET /readyz` return `200` with `{"status":"ok"}`, without authentication. Use them as liveness and readiness probes. They do not check that GitHub or GitLab is reachable.
+
 ## API Documentation
 
 Documentation for the Giteway API can be found [here](https://docs.galactiks.com/giteway/reference/api/).

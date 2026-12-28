@@ -26,6 +26,9 @@ func NewHandler(cfg *config.Config, e *gin.Engine) *Handler {
 }
 
 func Routes(r *gin.Engine, h *Handler, githubService *github.GithubService) {
+	r.GET("/livez", healthCheck)
+	r.GET("/readyz", healthCheck)
+
 	adminApi := r.Group("/")
 	adminApi.Use(OwnerMiddleware(), HostingMiddleware(githubService))
 	adminApi.GET("/repos/:hosting/:owner", h.GetRepositories)
