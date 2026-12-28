@@ -16,7 +16,6 @@ import (
 	ginzap "github.com/gin-contrib/zap"
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/cobra"
-	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
 	otelmetric "go.opentelemetry.io/otel/sdk/metric"
 	oteltrace "go.opentelemetry.io/otel/sdk/trace"
@@ -43,6 +42,19 @@ func timeoutMiddleware(milliseconds int64) gin.HandlerFunc {
 			ctx.String(http.StatusRequestTimeout, "timeout")
 		}),
 	)
+}
+
+// recoveryMiddleware logs panics without the request headers, as they can hold tokens.
+func recoveryMiddleware(logger *zap.Logger) gin.HandlerFunc {
+	return gin.CustomRecoveryWithWriter(nil, func(ctx *gin.Context, err any) {
+		logger.Error("panic recovered",
+			zap.String("method", ctx.Request.Method),
+			zap.String("path", ctx.Request.URL.Path),
+			zap.Any("error", err),
+		)
+		_ = ctx.Error(fmt.Errorf("%v", err))
+		ctx.AbortWithStatus(http.StatusInternalServerError)
+	})
 }
 
 func NewServeCmd() (serveCmd *cobra.Command) {
@@ -94,24 +106,14 @@ func NewServeCmd() (serveCmd *cobra.Command) {
 	return serveCmd
 }
 
-func newHTTPServer(lc fx.Lifecycle, tp *oteltrace.TracerProvider, mp *otelmetric.MeterProvider, cfg *config.Config) *gin.Engine {
+func newHTTPServer(lc fx.Lifecycle, tp *oteltrace.TracerProvider, mp *otelmetric.MeterProvider, cfg *config.Config, logger *zap.Logger) *gin.Engine {
 	gin.SetMode(gin.DebugMode)
 	r := gin.New()
-
-	logger := otelzap.New(zap.NewExample())
-	// nolint:errcheck
-	defer logger.Sync()
-
-	undo := otelzap.ReplaceGlobals(logger)
-	defer undo()
-
-	otelzap.L().Info("replaced zap's global loggers")
-	otelzap.Ctx(context.TODO()).Info("... and with context")
 
 	r.Use(otelgin.Middleware("giteway"))
 	r.Use(requestid.New())
 	r.Use(ginzap.Ginzap(logger, time.RFC3339, true))
-	r.Use(ginzap.RecoveryWithZap(logger, true))
+	r.Use(recoveryMiddleware(logger))
 	if cfg.ServeConfig.Cors.Enabled {
 		r.Use(cors.New(cors.Config{
 			AllowOrigins:     cfg.ServeConfig.Cors.AllowOrigins,
@@ -122,7 +124,8 @@ func newHTTPServer(lc fx.Lifecycle, tp *oteltrace.TracerProvider, mp *otelmetric
 		}))
 	}
 	r.Use(timeoutMiddleware(cfg.ServeConfig.Timeout))
-	r.Use(gin.Recovery())
+	// in debug mode, the timeout middleware sends the stack trace of a panic to the client
+	r.Use(recoveryMiddleware(logger))
 	// without an explicit body, the timeout middleware turns the default 404 into a 200
 	r.NoRoute(func(ctx *gin.Context) {
 		api.RespondError(ctx, http.StatusNotFound, "route not found")

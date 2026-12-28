@@ -67,6 +67,8 @@ Giteway can be configured using environment variables to customize its behavior.
 | `GITEWAY_GITHUB_APP_ID` | The ID of the GitHub app. |  |
 | `GITEWAY_GITHUB_INSTALLATIONS_<OWNER>_ID` | The GitHub installation ID of an owner.                             |                                      |
 
+The `GITEWAY_LOGGING_*` settings apply to application, request and panic recovery logs. The `[GIN-debug]` lines printed at startup do not follow them.
+
 Lists are comma-separated, for example `GITEWAY_SERVE_CORS_ALLOWED_ORIGINS=https://a.example,https://b.example`.
 
 `<OWNER>` is not case-sensitive. An owner with a hyphen keeps it in the variable name, for example `GITEWAY_GITHUB_INSTALLATIONS_MY-ORG_ID`. Most shells cannot export such a name, so set it through Docker or Kubernetes, or use the configuration file.
