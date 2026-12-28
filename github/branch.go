@@ -2,7 +2,6 @@ package github
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/google/go-github/v94/github"
@@ -25,7 +24,7 @@ func mapBranch(b *github.Branch) *hosting.Branch {
 
 func mapBranchRef(r *github.Reference) *hosting.Branch {
 	branch := hosting.Branch{
-		Name: r.GetRef(),
+		Name: strings.TrimPrefix(r.GetRef(), "refs/heads/"),
 		Commit: &hosting.Commit{
 			SHA: r.GetObject().GetSHA(),
 		},
@@ -35,7 +34,7 @@ func mapBranchRef(r *github.Reference) *hosting.Branch {
 }
 
 func getBranchRefFromName(name string) string {
-	return fmt.Sprintf("heads/%v", strings.TrimPrefix(name, "heads/"))
+	return "heads/" + name
 }
 
 func (h *GithubService) GetBranches(ctx context.Context, repo *hosting.Repository) ([]hosting.Branch, error) {

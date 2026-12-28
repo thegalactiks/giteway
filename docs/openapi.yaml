@@ -133,25 +133,36 @@ paths:
         - $ref: "#/components/parameters/owner"
         - $ref: "#/components/parameters/repository"
       requestBody:
-        description: Create branch for a repository
+        description: Create a branch for a repository. If neither ref nor sha is provided, use the default branch.
         content:
           application/json:
             schema:
+              type: object
               required:
                 - name
+              not:
+                required: [ref, sha]
               properties:
                 name:
                   type: string
+                  minLength: 1
+                  description: Branch name, without the refs/heads/ prefix.
+                ref:
+                  type: string
+                  minLength: 1
+                  description: Source reference (for example, refs/heads/develop or refs/tags/v1 on GitHub, or a branch or tag name on GitLab). Mutually exclusive with sha.
+                sha:
+                  type: string
+                  minLength: 1
+                  description: Source commit SHA. Mutually exclusive with ref.
         required: true
       responses:
-        "200":
-          description: OK
+        "201":
+          description: Created
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Branch"
+                $ref: "#/components/schemas/Branch"
         "400":
           description: Bad request.
           content:

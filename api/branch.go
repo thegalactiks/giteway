@@ -22,7 +22,9 @@ func (h *Handler) GetBranches(ctx *gin.Context) {
 }
 
 type CreateBranchForm struct {
-	Name string `uri:"name" binding:"required"`
+	Name string  `json:"name" form:"name" binding:"required"`
+	Ref  *string `json:"ref" form:"ref" binding:"omitempty,min=1"`
+	SHA  *string `json:"sha" form:"sha" binding:"omitempty,min=1"`
 }
 
 func (h *Handler) CreateBranch(ctx *gin.Context) {
@@ -35,11 +37,18 @@ func (h *Handler) CreateBranch(ctx *gin.Context) {
 		return
 	}
 
+	if form.Ref != nil && form.SHA != nil {
+		RespondError(ctx, http.StatusBadRequest, "provide either ref or sha, not both")
+		return
+	}
+
 	branch, err := hostingService.CreateBranch(
 		ctx.Request.Context(),
 		repo,
 		&hosting.CreateBranchOpts{
 			Branch: &form.Name,
+			Ref:    form.Ref,
+			SHA:    form.SHA,
 		},
 	)
 	if err != nil {
