@@ -58,6 +58,13 @@ func HostingMiddleware(githubService *github.GithubService) gin.HandlerFunc {
 					return
 				}
 			case ownerParam != "" && githubService.IsKnownInstallation(ownerParam):
+				// the installation uses the server credentials, so anonymous callers can only read
+				if ctx.Request.Method != http.MethodGet {
+					RespondError(ctx, http.StatusUnauthorized, "a token is required to modify this repository")
+					ctx.Abort()
+					return
+				}
+
 				service, err = githubService.WithInstallationOwner(ownerParam)
 				if err != nil {
 					RespondError(ctx, http.StatusUnauthorized, "invalid github installation", err)
